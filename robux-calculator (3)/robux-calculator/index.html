@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Robux Payout Calculator</title>
+<style>
+  :root{
+    --bg:#0d1210;
+    --panel:#141b18;
+    --panel-raised:#1a2320;
+    --line:#26332d;
+    --ink:#e9efe9;
+    --muted:#7d8d84;
+    --accent:#00c46a;
+    --accent-dim:#0a3d26;
+    --accent-glow: rgba(0,196,106,0.18);
+    --mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 15% 0%, rgba(0,196,106,0.07), transparent 40%),
+      radial-gradient(circle at 85% 100%, rgba(0,196,106,0.05), transparent 45%),
+      var(--bg);
+    color:var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+
+  .card{
+    width:100%;
+    max-width:440px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:38px 32px 32px;
+    position:relative;
+    overflow:hidden;
+    box-shadow: 0 40px 80px -30px rgba(0,0,0,0.6);
+  }
+  .card::before{
+    content:"";
+    position:absolute;
+    top:0; left:0; right:0;
+    height:1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+
+  .header{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:28px;
+  }
+  .robux-icon{
+    width:22px;
+    height:22px;
+    flex-shrink:0;
+  }
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  h1{
+    font-size:22px;
+    margin:4px 0 0;
+    font-weight:650;
+    letter-spacing:-0.01em;
+  }
+
+  .field{
+    margin-bottom:18px;
+  }
+  label{
+    display:block;
+    font-size:11.5px;
+    font-weight:600;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin-bottom:8px;
+  }
+  .input-wrap{
+    display:flex;
+    align-items:center;
+    border:1px solid var(--line);
+    border-radius:10px;
+    background:#0f1512;
+    transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  .input-wrap:focus-within{
+    border-color:var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+  .input-wrap svg{
+    margin-left:14px;
+    flex-shrink:0;
+  }
+  input[type=number]{
+    width:100%;
+    border:none;
+    background:transparent;
+    outline:none;
+    padding:13px 14px 13px 8px;
+    font-size:16px;
+    font-family:var(--mono);
+    color:var(--ink);
+  }
+  input[type=number]::placeholder{ color:#4a564e; }
+  input[type=number]::-webkit-outer-spin-button,
+  input[type=number]::-webkit-inner-spin-button{
+    -webkit-appearance:none;
+    margin:0;
+  }
+  input[type=number]{-moz-appearance:textfield;}
+
+  button{
+    width:100%;
+    margin-top:6px;
+    padding:14px;
+    border:none;
+    border-radius:10px;
+    background:var(--accent);
+    color:#06170f;
+    font-size:14px;
+    font-weight:700;
+    letter-spacing:.02em;
+    cursor:pointer;
+    transition:background .15s ease, transform .05s ease, box-shadow .15s ease;
+  }
+  button:hover{
+    background:#00e07a;
+    box-shadow: 0 8px 24px -8px var(--accent-glow);
+  }
+  button:active{ transform:scale(0.99); }
+
+  .result{
+    margin-top:22px;
+    padding:18px;
+    border-radius:10px;
+    background:var(--accent-dim);
+    border:1px solid #14512f;
+    display:none;
+  }
+  .result.show{ display:block; }
+  .result .label{
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:#57d69a;
+    margin-bottom:6px;
+  }
+  .result .value{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-family:var(--mono);
+    font-size:28px;
+    font-weight:700;
+    color:#f4fff9;
+  }
+  .formula{
+    margin-top:14px;
+    font-family:var(--mono);
+    font-size:11.5px;
+    color:var(--muted);
+    line-height:1.5;
+    border-top:1px dashed var(--line);
+    padding-top:14px;
+  }
+  .formula code{
+    background:#0f1512;
+    border:1px solid var(--line);
+    padding:1px 5px;
+    border-radius:4px;
+    color:#a9b8ae;
+  }
+  .error{
+    color:#e0684a;
+    font-size:12.5px;
+    margin-top:10px;
+    display:none;
+  }
+  .error.show{ display:block; }
+
+  /* ---- Layout wrapper for calculator + sales feed ---- */
+  .layout{
+    display:flex;
+    gap:20px;
+    align-items:flex-start;
+    max-width:900px;
+    width:100%;
+  }
+  .layout .card{ margin:0; }
+
+  .feed{
+    width:100%;
+    max-width:340px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:22px 20px;
+    max-height:560px;
+    overflow-y:auto;
+    display:none;
+  }
+  .feed.active{ display:block; }
+  .feed-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:4px;
+  }
+  .feed-title{
+    font-size:14px;
+    font-weight:700;
+  }
+  .feed-dot{
+    width:7px;
+    height:7px;
+    border-radius:50%;
+    background:var(--accent);
+    box-shadow:0 0 0 3px var(--accent-glow);
+    flex-shrink:0;
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse{
+    0%,100%{ opacity:1; }
+    50%{ opacity:.35; }
+  }
+  .feed-sub{
+    font-family:var(--mono);
+    font-size:10.5px;
+    color:var(--muted);
+    margin-bottom:16px;
+  }
+  .feed-empty{
+    font-size:12.5px;
+    color:var(--muted);
+    padding:20px 0;
+    text-align:center;
+    line-height:1.5;
+  }
+  .feed-item{
+    padding:12px 0;
+    border-top:1px solid var(--line);
+  }
+  .feed-item:first-child{ border-top:none; padding-top:0; }
+  .feed-item-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    gap:8px;
+  }
+  .feed-item-name{
+    font-size:12.5px;
+    font-weight:650;
+    color:var(--ink);
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  .feed-item-change{
+    font-family:var(--mono);
+    font-size:12px;
+    font-weight:700;
+    flex-shrink:0;
+  }
+  .feed-item-change.up{ color:#3ddc84; }
+  .feed-item-change.down{ color:#e0684a; }
+  .feed-item-meta{
+    margin-top:4px;
+    font-family:var(--mono);
+    font-size:11px;
+    color:var(--muted);
+    display:flex;
+    justify-content:space-between;
+  }
+
+  @media (max-width: 800px){
+    .layout{ flex-direction:column; align-items:center; }
+    .feed{ max-width:440px; max-height:340px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="layout">
+<div class="card">
+  <div class="header">
+    <svg class="robux-icon" viewBox="0 0 24 24" fill="none">
+      <path d="M12 2L21 7V17L12 22L3 17V7L12 2Z" fill="#00c46a"/>
+      <path d="M12 2L21 7L12 12L3 7L12 2Z" fill="#00e07a"/>
+    </svg>
+    <div>
+      <div class="eyebrow">Robux Payout</div>
+    </div>
+  </div>
+  <h1>Item Payout Calculator</h1>
+
+  <div class="field" style="margin-top:24px;">
+    <label for="rap">RAP</label>
+    <div class="input-wrap">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 2L21 7V17L12 22L3 17V7L12 2Z" fill="#3d5147"/></svg>
+      <input type="number" id="rap" placeholder="0" step="1" inputmode="decimal" />
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="sale">Sale Price</label>
+    <div class="input-wrap">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 2L21 7V17L12 22L3 17V7L12 2Z" fill="#3d5147"/></svg>
+      <input type="number" id="sale" placeholder="0" step="1" inputmode="decimal" />
+    </div>
+  </div>
+
+  <button id="calcBtn">Calculate</button>
+  <div class="error" id="err">Please enter valid numbers in both fields.</div>
+
+  <div class="result" id="result">
+    <div class="label">Payout</div>
+    <div class="value">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 2L21 7V17L12 22L3 17V7L12 2Z" fill="#00c46a"/><path d="M12 2L21 7L12 12L3 7L12 2Z" fill="#00e07a"/></svg>
+      <span id="resultValue">0</span>
+    </div>
+    <div class="formula">
+      Formula: <code>ceil(((Sale Price − RAP) / 10) + RAP)</code>
+    </div>
+  </div>
+</div>
+
+<div class="feed" id="feed">
+  <div class="feed-header">
+    <span class="feed-title">Notable Sales</span>
+    <span class="feed-dot"></span>
+  </div>
+  <div class="feed-sub">RAP moved &gt; 20% &middot; live from Rolimons</div>
+  <div id="feedList">
+    <div class="feed-empty">Watching the market… nothing over the 20% threshold yet.</div>
+  </div>
+</div>
+
+</div>
+
+<script>
+  const rapInput = document.getElementById('rap');
+  const saleInput = document.getElementById('sale');
+  const btn = document.getElementById('calcBtn');
+  const resultBox = document.getElementById('result');
+  const resultValue = document.getElementById('resultValue');
+  const err = document.getElementById('err');
+
+  function calculate(){
+    const rap = parseFloat(rapInput.value);
+    const sale = parseFloat(saleInput.value);
+
+    if(isNaN(rap) || isNaN(sale)){
+      err.classList.add('show');
+      resultBox.classList.remove('show');
+      return;
+    }
+    err.classList.remove('show');
+
+    const result = Math.ceil(((sale - rap) / 10) + rap);
+
+    resultValue.textContent = result.toLocaleString('en-US');
+    resultBox.classList.add('show');
+  }
+
+  btn.addEventListener('click', calculate);
+  [rapInput, saleInput].forEach(el=>{
+    el.addEventListener('keydown', e=>{
+      if(e.key === 'Enter') calculate();
+    });
+  });
+
+  // ---- Notable sales feed (Rolimons, >20% RAP change) ----
+  const feed = document.getElementById('feed');
+  const feedList = document.getElementById('feedList');
+  const POLL_MS = 20000;
+  const MAX_SHOWN = 25;
+
+  // Matches persist across polls (deduped by saleId) since a >20% RAP
+  // swing on a single trade is rare — without this, a hit from one poll
+  // would just get wiped out by the next poll's smaller sample.
+  const seenSales = new Map();
+
+  function timeAgo(unixSeconds){
+    const diff = Math.max(0, Math.floor(Date.now()/1000) - unixSeconds);
+    if(diff < 60) return diff + 's ago';
+    if(diff < 3600) return Math.floor(diff/60) + 'm ago';
+    if(diff < 86400) return Math.floor(diff/3600) + 'h ago';
+    return Math.floor(diff/86400) + 'd ago';
+  }
+
+  function renderSales(){
+    feed.classList.add('active');
+
+    const sales = Array.from(seenSales.values())
+      .sort((a, b) => b.timestamp - a.timestamp)
+      .slice(0, MAX_SHOWN);
+
+    if(sales.length === 0){
+      feedList.innerHTML = '<div class="feed-empty">Watching the market… nothing over the 20% threshold yet.</div>';
+      return;
+    }
+
+    feedList.innerHTML = sales.map(s => {
+      const isUp = s.percentChange >= 0;
+      const sign = isUp ? '+' : '';
+      const cls = isUp ? 'up' : 'down';
+      const priceStr = Math.round(s.price).toLocaleString('en-US');
+      return `
+        <div class="feed-item">
+          <div class="feed-item-top">
+            <span class="feed-item-name" title="${s.name}">${s.name}</span>
+            <span class="feed-item-change ${cls}">${sign}${s.percentChange.toFixed(1)}%</span>
+          </div>
+          <div class="feed-item-meta">
+            <span>${priceStr} R$</span>
+            <span>${timeAgo(s.timestamp)}</span>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function showFeedError(message){
+    feed.classList.add('active');
+    feedList.innerHTML = `<div class="feed-empty">Couldn't load sales.<br><span style="color:#e0684a;">${message}</span></div>`;
+  }
+
+  async function pollSales(){
+    let res;
+    try{
+      res = await fetch('/api/sales');
+    }catch(e){
+      showFeedError('Network error reaching /api/sales.');
+      return;
+    }
+
+    if(!res.ok){
+      showFeedError(`API returned HTTP ${res.status}.`);
+      return;
+    }
+
+    let data;
+    try{
+      data = await res.json();
+    }catch(e){
+      showFeedError('Received an invalid response from /api/sales.');
+      return;
+    }
+
+    if(!data.success){
+      showFeedError(data.error || 'Unknown error from Rolimons.');
+      return;
+    }
+
+    (data.sales || []).forEach(s => seenSales.set(s.saleId, s));
+    renderSales();
+  }
+
+  pollSales();
+  setInterval(pollSales, POLL_MS);
+</script>
+
+</body>
+</html>
